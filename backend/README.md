@@ -1,72 +1,219 @@
 # TENU backend
 
-Emre ve Zeynep'in birlikte çalıştığı backend projesi. Şu an boştur: açılır, testleri geçer, iş kodu içermez.
+Mobil uygulamanın konuştuğu sunucu tarafı. Emre ve Zeynep aynı projede, ayrı klasörlerde çalışır.
 
-## Gerekenler
+> **Durum:** Proje boştur. Uygulama açılır, veritabanına bağlanır ve örnek testler geçer. Sağlık ucu dışında uç ve veritabanı tablosu yoktur.
 
-- Java 21 (`brew install openjdk@21`)
-- Docker (Docker Desktop, OrbStack veya Colima)
-- Python 3.11 veya üstü (yalnızca model servisi için)
+## İçindekiler
 
-## İlk açılış
+- [Neyin içinde ne var](#neyin-içinde-ne-var)
+- [Kurulum](#kurulum)
+- [Çalıştırma](#çalıştırma)
+- [Testler](#testler)
+- [Kim nerede çalışır](#kim-nerede-çalışır)
+- [Kod kuralları](#kod-kuralları)
+- [API'yi belirteçle denemek](#apiyi-belirteçle-denemek)
+- [Ayarlar](#ayarlar)
+- [Sorun giderme](#sorun-giderme)
+
+## Neyin içinde ne var
+
+```
+backend/
+  basla.sh          Bütün geliştirici komutları
+  uygulama/         Spring Boot uygulaması (Java 21, Spring Boot 4.2)
+  model-servisi/    Sesi yazıya döken ayrı program (Python, FastAPI)
+  gelistirme/       Geliştiricinin bilgisayarındaki veritabanı, Keycloak ve ses deposu
+```
+
+`uygulama/` tek bir uygulamadır, ama iki ayrı süreç olarak açılır:
+
+| Süreç | Görevi | Web sunucusu |
+| --- | --- | --- |
+| `api` | Telefondan gelen isteklere yanıt verir | Var, 8080 |
+| `isci` | Uzun süren ses işlerini arka planda yapar | Yok |
+
+Böylece bir saatlik bir kayıt işlenirken telefonun istekleri beklemez.
+
+## Kurulum
+
+Gerekenler:
+
+| Araç | Sürüm | Mac'te kurulum |
+| --- | --- | --- |
+| Java | 21 | `brew install openjdk@21` |
+| Docker | Compose v2 içeren güncel bir sürüm | Docker Desktop, OrbStack veya Colima |
+| Python | 3.11 veya üstü, `test` ve `model` komutları için | `brew install python` |
+
+Maven kurmanız gerekmez, proje kendi sürümünü indirir. Docker Desktop büyük şirketlerde ücretlidir; kurmadan önce lisans koşullarına bakın.
+
+Docker'ı açın ve şu komutları sırayla çalıştırın:
 
 ```bash
 cd backend
-./basla.sh        # veritabanı, kimlik sunucusu ve ses deposunu açar
-./basla.sh test   # bütün testleri çalıştırır
-./basla.sh api    # API'yi açar
+./basla.sh
+./basla.sh test
 ```
 
-API açıkken http://localhost:8080/actuator/health adresi `"status":"UP"` döner.
+İlki veritabanını, Keycloak'ı ve ses deposunu açar. İkincisi bütün testleri çalıştırır ve sonunda `Bütün testler geçti.` yazar. İlk seferde dosyalar indiği için birkaç dakika sürebilir.
+
+## Çalıştırma
+
+Her süreç kendi terminal penceresinde açılır ve Ctrl+C ile kapanır.
 
 | Komut | Ne yapar |
 | --- | --- |
-| `./basla.sh` | Geliştirici ortamını açar |
-| `./basla.sh api` | API sürecini açar (8080) |
-| `./basla.sh isci` | İşçi sürecini açar |
-| `./basla.sh model` | Model servisini açar (8100) |
+| `./basla.sh` | Geliştirici ortamını açar ve adresleri yazar |
+| `./basla.sh api` | Ortamı ve API sürecini açar |
+| `./basla.sh isci` | Ortamı ve işçi sürecini açar |
+| `./basla.sh model` | Model servisini açar |
 | `./basla.sh test` | Java ve Python testlerini çalıştırır |
-| `./basla.sh durdur` | Ortamı kapatır; veriler kalır |
+| `./basla.sh durum` | Ortamdaki programların durumunu gösterir |
+| `./basla.sh durdur` | Ortamı kapatır, veriler kalır |
+
+API'nin açıldığını denemek için:
+
+```bash
+curl http://localhost:8080/actuator/health
+```
+
+Yanıtta `"status":"UP"` yazmalıdır.
+
+Geliştirici ortamının adresleri:
+
+| Program | Adres | Giriş |
+| --- | --- | --- |
+| API | http://localhost:8080 | Belirteç gerekir |
+| Model servisi | http://localhost:8100 | Yok |
+| PostgreSQL | `localhost:5433`, veritabanı `tenu` | `tenu` / `tenu` |
+| Keycloak yönetimi | http://localhost:8180 | `admin` / `admin` |
+| Ses deposu (S3) | http://localhost:8333 | `tenu` / `tenu-gelistirme` |
+
+Bu parolalar yalnızca kendi bilgisayarınız içindir, sunucuda kullanılmaz. PostgreSQL'in kapısı, bilgisayarda kurulu başka bir PostgreSQL ile çakışmasın diye 5432 değil 5433'tür.
+
+### IntelliJ IDEA ile açmak
+
+1. **Open** ile `backend/uygulama` klasörünü seçin.
+2. Proje SDK'sını Java 21 yapın.
+3. Terminalde `./basla.sh` ile ortamı açın.
+4. `TenuUygulamasi` sınıfını çalıştırın. Profil verilmezse `api` açılır. İşçi için ortam değişkenlerine `SPRING_PROFILES_ACTIVE=isci` ekleyin.
+
+## Testler
+
+Bütün testler:
+
+```bash
+./basla.sh test
+```
+
+Yalnızca bir Java test sınıfı:
+
+```bash
+cd uygulama
+./mvnw test -Dtest=ApiAcilisTest
+```
+
+Veritabanı kullanan testler gerçek PostgreSQL ile çalışır. Testcontainers her çalıştırmada boş bir veritabanı açar ve bitince siler; geliştirici veritabanınıza dokunmaz. Bu yüzden Docker açık olmalıdır.
+
+Hazır örnekler `uygulama/src/test/java/tr/com/tein/tenu/` altındadır:
+
+| Dosya | Ne dener |
+| --- | --- |
+| `ApiAcilisTest` | API açılıyor, sağlık ucu herkese açık, diğer adresler belirteçsiz reddediliyor |
+| `IsciAcilisTest` | İşçi, web sunucusu açmadan başlıyor |
+| `VeritabaniKabi` | Test değildir; veritabanı isteyen testler `@Import(VeritabaniKabi.class)` ile kullanır |
 
 ## Kim nerede çalışır
 
-Java klasörleri `backend/uygulama/src/main/java/tr/com/tein/tenu/` altındadır.
+Java paketleri `uygulama/src/main/java/tr/com/tein/tenu/` altındadır. Her paketin `package-info.java` dosyasında içeriği ve sahibi yazar.
 
-| Klasör | Yazan | İçerik |
-| --- | --- | --- |
-| `ortak` | Emre | Hata gövdesi, sayfalama, zaman, iz kodu |
-| `kimlik` | Emre | Belirteç doğrulama, oturumdaki kişi |
-| `kurum` | Emre | Kurum, davet, proje, üyelik, yetki kuralları |
-| `toplanti` | Emre | Toplantı, katılımcı, onay, durum makinesi |
-| `kayit` | Emre | Yükleme oturumu, ses deposu, saklama |
-| `bildirim` | Emre | Olay tablosu, anlık bildirim, e-posta |
-| `dogrulama` | Emre | Madde onayı, geçmiş, konuşmacı eşleme |
-| `denetim` | Emre | Denetim kaydı |
-| `isleme` | Zeynep | İş kuyruğu, işçi, yeniden deneme |
-| `model` | Zeynep | Model yönlendirici ve sağlayıcı adaptörleri |
-| `konusma` | Zeynep | Transkript, segment, terim sözlüğü |
-| `cikarim` | Zeynep | İstem, şema, kanıt denetimi, maddeler |
-| `hafiza` | Zeynep | Bana Özel, arama, karar ilişkisi |
-| `backend/model-servisi` | Zeynep | Sesi yazıya döken ayrı Python programı |
+**Emre**
 
-API sözleşmesi depo kökündeki `sozlesme/` klasöründedir. `backend/gelistirme/` yalnızca geliştiricinin bilgisayarındaki ortam içindir.
+| Paket | İçerik |
+| --- | --- |
+| `ortak` | Hata gövdesi, sayfalama, zaman, iz kodu |
+| `kimlik` | Belirteç doğrulama, oturumdaki kişi |
+| `kurum` | Kurum, davet, proje, üyelik, yetki kuralları |
+| `toplanti` | Toplantı, katılımcı, onay, durum makinesi |
+| `kayit` | Yükleme oturumu, ses deposu, saklama |
+| `bildirim` | Olay tablosu, anlık bildirim, e-posta |
+| `dogrulama` | Madde onayı ve geçmişi, konuşmacı eşleme |
+| `denetim` | Kimin ne yaptığını tutan denetim kaydı |
 
-## Kurallar
+**Zeynep**
 
-1. Herkes kendi dalında çalışır; `main` dalına diğerinin onayıyla girilir.
-2. Bir paket diğerinin tablosuna erişmez, servisini çağırır.
-3. Yeni uç önce depo kökündeki `sozlesme/openapi.yaml` dosyasına yazılır ve Alp onaylar.
-4. Veritabanını yalnızca Flyway dosyaları değiştirir. Ad tarihle başlar: `V20270118_1030__davet.sql`.
-5. Parola, anahtar ve gerçek toplantı kaydı depoya girmez.
+| Paket veya klasör | İçerik |
+| --- | --- |
+| `isleme` | İş kuyruğu, işçi, yeniden deneme |
+| `model` | Model yönlendirici ve sağlayıcı adaptörleri |
+| `konusma` | Transkript, segment, terim sözlüğü |
+| `cikarim` | İstem, şema, kanıt denetimi, maddeler |
+| `hafiza` | Bana Özel, arama, karar ilişkisi |
+| [`model-servisi/`](model-servisi/README.md) | Sesi yazıya döken ayrı Python programı |
+
+## Kod kuralları
+
+1. **Paketler birbirinin tablosuna erişmez.** Başka paketin verisi gerekiyorsa o paketin servisi çağrılır.
+2. **Dış modele yalnızca `model` paketi gider.** Diğer paketler modeli onun üzerinden kullanır.
+3. **Her uç varsayılan olarak kapalıdır.** Belirteçsiz açılması gereken uç `kimlik/GuvenlikAyari.java` dosyasında açıkça yazılır.
+4. **Şemayı yalnızca Flyway değiştirir.** Hibernate tablo oluşturmaz, yalnızca tabloların sınıflara uyduğunu denetler. Ayrıntı: [veritabanı değişiklikleri](uygulama/src/main/resources/db/migration/README.md).
+5. **Uç önce sözleşmeye yazılır.** Ayrıntı: [API sözleşmesi](../sozlesme/README.md).
+6. **Başka kurumun kaydı 404 döner.** Kaydın var olduğu bile belli edilmez.
 
 ## API'yi belirteçle denemek
 
-Sağlık ucu dışındaki her istek belirteç ister. Geliştirme ortamında deneme kullanıcısı `deneme@ornek.com`, parolası `deneme`:
+Geliştirici ortamında hazır bir kullanıcı vardır: `deneme@ornek.com`, parolası `deneme`. Ortam açıkken belirteç alın:
 
 ```bash
-curl -s http://localhost:8180/realms/tenu/protocol/openid-connect/token \
+BELIRTEC=$(curl -s http://localhost:8180/realms/tenu/protocol/openid-connect/token \
   -d grant_type=password -d client_id=tenu-gelistirme \
-  -d username=deneme@ornek.com -d password=deneme
+  -d username=deneme@ornek.com -d password=deneme \
+  | python3 -c 'import json, sys; print(json.load(sys.stdin)["access_token"])')
 ```
 
-Yanıttaki `access_token`, `Authorization: Bearer ...` başlığıyla gönderilir.
+Sonra isteğe ekleyin:
+
+```bash
+curl -i -H "Authorization: Bearer $BELIRTEC" http://localhost:8080/api/v1/deneme
+```
+
+Henüz uç yazılmadığı için yanıt 404 olur. Belirteç göndermezseniz 401 döner. Belirteç kısa sürede geçersiz olur; tekrar 401 alırsanız yenisini alın.
+
+Parolayla belirteç alan `tenu-gelistirme` istemcisi yalnızca bu ortamdadır. Mobil uygulama `tenu-mobil` istemcisini kullanır ve girişi tarayıcıda açar.
+
+## Ayarlar
+
+Ayar dosyaları `uygulama/src/main/resources/` altındadır:
+
+| Dosya | Kapsamı |
+| --- | --- |
+| `application.yml` | İki süreç |
+| `application-api.yml` | Yalnızca `api` |
+| `application-isci.yml` | Yalnızca `isci` |
+
+Sunucuya göre değişen değerler ortam değişkeniyle verilir. Verilmezse geliştirici ortamının değeri kullanılır.
+
+| Değişken | Varsayılan |
+| --- | --- |
+| `TENU_VERITABANI_ADRESI` | `jdbc:postgresql://localhost:5433/tenu` |
+| `TENU_VERITABANI_KULLANICI` | `tenu` |
+| `TENU_VERITABANI_PAROLA` | `tenu` |
+| `TENU_KIMLIK_ADRESI` | `http://localhost:8180/realms/tenu` |
+| `TENU_API_PORT` | `8080` |
+
+## Sorun giderme
+
+| Belirti | Yapılacak |
+| --- | --- |
+| `Docker kurulu ama çalışmıyor` | Docker uygulamasını açın, hazır olmasını bekleyip komutu yineleyin |
+| `Java 21 bulunamadı` | `brew install openjdk@21` çalıştırın |
+| `port is already allocated` veya `Port 8080 was already in use` | O kapıyı kullanan programı `lsof -i :8080` ile bulup kapatın. API için başka kapı: `TENU_API_PORT=8090 ./basla.sh api` |
+| İlk açılış uzun sürüyor | İndirme sürüyordur. Başka bir terminalde `./basla.sh durum` ile bakın |
+| `No migrations found` uyarısı | Henüz tablo olmadığı için beklenir, ilk Flyway dosyasıyla kaybolur |
+| `tenu-realm.json` değişti ama Keycloak'a yansımadı | Dosya yalnızca ilk açılışta okunur. `./basla.sh durdur` sonrası `./basla.sh` ile yeniden açın |
+
+Geliştirici veritabanını ve ses deposunu tamamen boşaltmak için aşağıdaki komutu çalıştırın. **Bilgisayarınızdaki geliştirme verisi geri gelmez biçimde silinir.**
+
+```bash
+docker compose -f gelistirme/docker-compose.yml down -v
+```
