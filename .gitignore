@@ -1,0 +1,11 @@
+# Ortak kurallar. Backend ve mobil klasörlerinin kendi .gitignore dosyaları da vardır.
+.DS_Store
+.idea/
+*.iml
+.vscode/
+*.log
+
+# Ayarlar ve sırlar: asla depoya girmez
+.env
+.env.*
+!.env.ornek

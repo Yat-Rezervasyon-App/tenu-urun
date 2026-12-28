@@ -1,0 +1,28 @@
+# Derleme çıktıları
+target/
+build/
+
+# Ayarlar ve sırlar: asla depoya girmez
+.env
+.env.*
+!.env.ornek
+*.pem
+*.key
+
+# Python
+.venv/
+__pycache__/
+*.pyc
+.pytest_cache/
+
+# Ses dosyaları: gerçek kayıt depoya girmez
+*.m4a
+*.mp3
+*.wav
+
+# Günlükler, editörler, macOS
+*.log
+.idea/
+*.iml
+.vscode/
+.DS_Store

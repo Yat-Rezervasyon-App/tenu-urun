@@ -1,0 +1,5 @@
+# isci: uzun süren ses işlerini arka planda yapar. Web sunucusu açmaz.
+spring:
+  main:
+    web-application-type: none
+    keep-alive: true

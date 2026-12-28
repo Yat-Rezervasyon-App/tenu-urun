@@ -1,0 +1,16 @@
+# Her iki süreçte geçerli ayarlar. Değerler ortam değişkeniyle değiştirilir; gerçek parola buraya yazılmaz.
+spring:
+  application:
+    name: tenu
+  profiles:
+    default: api
+  datasource:
+    url: ${TENU_VERITABANI_ADRESI:jdbc:postgresql://localhost:5433/tenu}
+    username: ${TENU_VERITABANI_KULLANICI:tenu}
+    password: ${TENU_VERITABANI_PAROLA:tenu}
+  jpa:
+    open-in-view: false
+    hibernate:
+      ddl-auto: validate   # Şemayı yalnızca Flyway değiştirir.
+  flyway:
+    locations: classpath:db/migration

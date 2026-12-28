@@ -1,0 +1,32 @@
+# API sözleşmesi. Bir uç koddan önce burada yazılır, ayrı PR olarak açılır ve Alp onaylar.
+# Mobil uygulamanın veri türleri bu dosyadan üretilir.
+openapi: 3.1.0
+info:
+  title: TENU API
+  version: 0.1.0
+servers:
+  - url: http://localhost:8080/api/v1
+    description: Geliştiricinin bilgisayarı
+security:
+  - oturum: []
+paths: {}
+components:
+  securitySchemes:
+    oturum:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+  schemas:
+    Hata:
+      type: object
+      required: [code, message, traceId]
+      properties:
+        code:
+          type: string
+          description: Uygulamanın davranışını bu alan belirler.
+        message:
+          type: string
+          description: Kullanıcıya gösterilebilecek Türkçe açıklama.
+        traceId:
+          type: string
+          description: İsteği günlükte bulmaya yarayan kod.

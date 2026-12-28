@@ -1,0 +1,33 @@
+{
+  "realm": "tenu",
+  "enabled": true,
+  "clients": [
+    {
+      "clientId": "tenu-mobil",
+      "name": "TENU mobil uygulama",
+      "publicClient": true,
+      "standardFlowEnabled": true,
+      "directAccessGrantsEnabled": false,
+      "redirectUris": ["tr.com.tein.tenu:/giris"],
+      "attributes": { "pkce.code.challenge.method": "S256" }
+    },
+    {
+      "clientId": "tenu-gelistirme",
+      "name": "Yalnızca geliştirme: komut satırından belirteç almak için",
+      "publicClient": true,
+      "standardFlowEnabled": false,
+      "directAccessGrantsEnabled": true
+    }
+  ],
+  "users": [
+    {
+      "username": "deneme@ornek.com",
+      "email": "deneme@ornek.com",
+      "emailVerified": true,
+      "firstName": "Deneme",
+      "lastName": "Kullanıcı",
+      "enabled": true,
+      "credentials": [{ "type": "password", "value": "deneme", "temporary": false }]
+    }
+  ]
+}
