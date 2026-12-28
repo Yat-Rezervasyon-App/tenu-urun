@@ -83,15 +83,21 @@ Xcode ile açarken `ios/Tenu.xcworkspace` dosyasını seçin, `Tenu.xcodeproj` d
 
 ## Denetimler
 
-PR açmadan önce üçü de geçmelidir:
+PR açmadan önce hepsi geçmelidir. Tek komutla:
 
-| Komut | Ne denetler |
+```bash
+npm run denetle
+```
+
+| Komut | Ne yapar |
 | --- | --- |
-| `npm test` | Jest testleri |
-| `npm run lint` | Kod düzeni ve yaygın hatalar |
+| `npm run bicim-duzelt` | Kod biçimini kendiliğinden düzeltir |
+| `npm run bicim-denetle` | Kod biçimini denetler |
+| `npm test` | Jest testleri ve klasör kuralları (`__tests__/kurallar.test.ts`) |
+| `npm run lint` | Kod kuralları |
 | `npm run tur-denetle` | TypeScript türleri |
 
-Örnek test `__tests__/App.test.tsx` dosyasındadır. Testler telefon olmadan çalıştığı için yerel kod isteyen kitaplıklar `jest.setup.js` dosyasında taklit edilir.
+Örnek test `__tests__/ekranlar/baslangic/` klasöründedir. Testler telefon olmadan çalıştığı için yerel kod isteyen kitaplıklar `jest.setup.js` dosyasında taklit edilir.
 
 ## Klasörler
 
@@ -110,17 +116,11 @@ mobil/
   ios/ android/    Yerel projeler
 ```
 
-`src/ekranlar/BaslangicEkrani.tsx` geçici ekrandır, ilk gerçek ekran gelince silinir. Boş klasörlerdeki `.gitkeep` dosyaları, klasöre ilk dosya girince silinebilir.
+`src/ekranlar/baslangic/BaslangicEkrani.tsx` geçici ekrandır, ilk gerçek ekran gelince silinir. Boş klasörlerdeki `.gitkeep` dosyaları, klasöre ilk dosya girince silinebilir.
 
 ## Kod kuralları
 
-1. **Ekran doğrudan istek atmaz.** Sunucu çağrıları her özelliğin kendi sorgu dosyasında durur.
-2. **API türleri elle yazılmaz.** Türler [sözleşmeden](../sozlesme/README.md) üretilir.
-3. **`kayit/` ekranlardan bağımsızdır.** Ekran kapansa da kayıt ve yükleme sürer.
-4. **Durum adları sunucudan geldiği gibi kullanılır.** Uygulama kendi toplantı durumunu türetmez.
-5. **Renk, yazı ve boşluk `ui/` içinden alınır.** Ekrana elle renk kodu yazılmaz.
-6. **Yeni ekran önce Figma'da çizilir, sonra kodlanır.**
-7. **Belirteç güvenli alanda saklanır.** Keychain ve Keystore dışında bir yere yazılmaz.
+Bütün kurallar numaralı olarak **[KURALLAR.md](KURALLAR.md)** dosyasındadır ve istisnası yoktur. Kod yazmaya başlamadan önce okuyun; yeni bir özelliğin nasıl yazılacağı oradaki örnekte gösterilir.
 
 ## Backend'e bağlanmak
 

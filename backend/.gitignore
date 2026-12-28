@@ -26,3 +26,4 @@ __pycache__/
 *.iml
 .vscode/
 .DS_Store
+.ruff_cache/

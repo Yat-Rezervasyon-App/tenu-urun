@@ -1,0 +1,11 @@
+# Kurallar: backend/KURALLAR.md (P-01, P-02)
+target-version = "py311"
+line-length = 120
+
+[lint]
+select = ["E", "W", "F", "I", "N", "UP", "B", "ANN", "S", "T20", "C90", "PL", "RUF"]
+# Türkçe metindeki harfler (ı, İ) hata sayılmasın.
+ignore = ["RUF001", "RUF002", "RUF003"]
+
+[lint.per-file-ignores]
+"testler/*" = ["S101", "PLR2004"]

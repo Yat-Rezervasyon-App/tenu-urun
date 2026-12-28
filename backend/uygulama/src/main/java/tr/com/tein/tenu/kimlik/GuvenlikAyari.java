@@ -16,12 +16,12 @@ class GuvenlikAyari {
 
     @Bean
     SecurityFilterChain guvenlik(HttpSecurity http) throws Exception {
-        return http
-                .csrf(AbstractHttpConfigurer::disable) // Oturum çerezi yok; kimlik her istekte belirteçle gelir.
+        return http.csrf(AbstractHttpConfigurer::disable) // Oturum çerezi yok; kimlik her istekte belirteçle gelir.
                 .sessionManagement(o -> o.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
-                .authorizeHttpRequests(istek -> istek
-                        .requestMatchers("/actuator/health/**").permitAll()
-                        .anyRequest().authenticated())
+                .authorizeHttpRequests(istek -> istek.requestMatchers("/actuator/health/**")
+                        .permitAll()
+                        .anyRequest()
+                        .authenticated())
                 .oauth2ResourceServer(o -> o.jwt(Customizer.withDefaults()))
                 .build();
     }

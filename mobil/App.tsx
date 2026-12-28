@@ -1,9 +1,9 @@
 import React from 'react';
 import { StatusBar } from 'react-native';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
-import { BaslangicEkrani } from './src/ekranlar/BaslangicEkrani';
+import { BaslangicEkrani } from './src/ekranlar/baslangic/BaslangicEkrani';
 
-function App() {
+export default function App() {
   return (
     <SafeAreaProvider>
       <StatusBar barStyle="default" />
@@ -11,5 +11,3 @@ function App() {
     </SafeAreaProvider>
   );
 }
-
-export default App;
