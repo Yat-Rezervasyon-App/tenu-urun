@@ -101,7 +101,7 @@ Sıra her zaman denetleyici, servis, depo şeklindedir. Denetleyici depoya eriş
 
 ### B-05 Varlık API'ye çıkmaz
 
-Uçlar yalnızca `…Istegi` alır ve `…Yaniti` döner, ikisi de `record` olur. Varlık sınıfı bu sınıflarda ve denetleyicide geçmez.
+Uçlar gövdede yalnızca `…Istegi` alır, `…Yaniti` veya `void` döner; ikisi de `record` olur. `Map`, `List` ve `ResponseEntity` dönülmez: liste için `icerik` ve `sonraki` alanlı bir `…Yaniti` yazılır, durum kodu `@ResponseStatus` ile verilir. Varlık sınıfı bu sınıflarda ve denetleyicide geçmez.
 
 **Denetim:** Otomatik
 
@@ -133,7 +133,7 @@ Alanlara `@Autowired` ve `@Value` yazılmaz. Bağımlılıklar `private final` a
 
 ### B-10 Zaman saatten okunur
 
-Şimdiki zaman, kurucudan gelen `Clock` ile alınır: `saat.instant()`. `Instant.now()` ve `System.currentTimeMillis()` kullanılmaz, yoksa süreye bağlı kod test edilemez. Zaman `Instant`, yalnızca gün `LocalDate`, süre `Duration` türündedir. `Date`, `Calendar` ve `LocalDateTime` kullanılmaz.
+Şimdiki zaman, kurucudan gelen `Clock` ile alınır: `saat.instant()`. `Instant.now()`, `LocalDate.now(ZoneId)`, `Clock.systemUTC()` ve `System.currentTimeMillis()` kullanılmaz, yoksa süreye bağlı kod test edilemez. Zaman `Instant`, yalnızca gün `LocalDate`, süre `Duration` türündedir. `Date`, `Calendar` ve `LocalDateTime` kullanılmaz.
 
 **Denetim:** Otomatik
 
@@ -169,7 +169,7 @@ Sınıf, metot, alan ve tablo adları Türkçe yazılır ama Türkçe karakter i
 - Kodu Spotless biçimler. Düzeltmek için `./basla.sh duzelt` çalıştırın.
 - Derleyici uyarısı hatadır.
 - Yıldızlı `import` yazılmaz.
-- Dosya en çok 400 satırdır, uzarsa bölünür.
+- Dosya, testler dahil en çok 400 satırdır, uzarsa bölünür.
 
 **Denetim:** Otomatik
 

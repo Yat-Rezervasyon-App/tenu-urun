@@ -3,9 +3,13 @@
 KURALLAR.md                                                      @ahmettkuurt
 /sozlesme/redocly.yaml                                           @ahmettkuurt
 /backend/uygulama/src/test/java/tr/com/tein/tenu/kurallar/       @ahmettkuurt
+/backend/basla.sh                                                @ahmettkuurt
+/backend/uygulama/pom.xml                                        @ahmettkuurt
 /backend/model-servisi/ruff.toml                                 @ahmettkuurt
 /backend/model-servisi/testler/test_kurallar.py                  @ahmettkuurt
 /mobil/.eslintrc.js                                              @ahmettkuurt
 /mobil/.prettierrc.js                                            @ahmettkuurt
+/mobil/jest.config.js                                            @ahmettkuurt
+/mobil/package.json                                              @ahmettkuurt
 /mobil/tsconfig.json                                             @ahmettkuurt
 /mobil/__tests__/kurallar.test.ts                                @ahmettkuurt

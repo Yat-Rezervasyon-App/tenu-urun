@@ -27,7 +27,7 @@ class KaynakKurallariTest {
     @Test
     void b15DosyaUzunluguVeIceAktarma() throws IOException {
         List<String> ihlaller = new ArrayList<>();
-        for (Path dosya : dosyalar(Path.of("src/main/java"), ".java")) {
+        for (Path dosya : dosyalar(Path.of("src"), ".java")) {
             List<String> satirlar = Files.readAllLines(dosya);
             if (satirlar.size() > EN_COK_SATIR) {
                 ihlaller.add(dosya + ": " + satirlar.size() + " satır, en çok " + EN_COK_SATIR);
