@@ -1,0 +1,36 @@
+# Kurallar: sozlesme/KURALLAR.md
+apis:
+  tenu:
+    root: openapi.yaml
+
+rules:
+  struct: error
+  no-unresolved-refs: error
+  no-unused-components: off
+  no-identical-paths: error
+  no-ambiguous-paths: error
+  path-parameters-defined: error
+  path-declaration-must-exist: error
+  no-path-trailing-slash: error
+  operation-operationId: error
+  operation-operationId-unique: error
+  operation-summary: error
+  operation-2xx-response: error
+  operation-4xx-response: error
+  security-defined: error
+  no-invalid-media-type-examples: error
+  rule/s02-yol-adi:
+    subject: { type: Paths }
+    message: "S-02: Yol küçük harf ve tire ile yazılır, örneğin /kvkk-basvurulari/{id}"
+    severity: error
+    assertions: { pattern: "/^(\\/([a-z0-9]+(-[a-z0-9]+)*|\\{[a-z][A-Za-z0-9]*\\}))+$/" }
+  rule/s03-alan-adi:
+    subject: { type: SchemaProperties }
+    message: "S-03: Alan adı camelCase ve Türkçe karaktersiz yazılır, örneğin teslimTarihi"
+    severity: error
+    assertions: { pattern: "/^[a-z][A-Za-z0-9]*$/" }
+  rule/s03-sema-adi:
+    subject: { type: NamedSchemas }
+    message: "S-03: Şema adı PascalCase yazılır, örneğin ToplantiYaniti"
+    severity: error
+    assertions: { pattern: "/^[A-Z][A-Za-z0-9]*$/" }

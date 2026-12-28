@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Geliştirici komutları. Kullanım: ./basla.sh [api|isci|model|test|durum|durdur]
+# Geliştirici komutları. Kullanım: ./basla.sh [api|isci|model|test|duzelt|durum|durdur]
 set -euo pipefail
 cd "$(dirname "$0")"
 
@@ -55,7 +55,8 @@ Sırada:
   ./basla.sh api      API'yi açar, http://localhost:8080
   ./basla.sh isci     İşçi sürecini açar
   ./basla.sh model    Model servisini açar, http://localhost:8100
-  ./basla.sh test     Bütün testleri çalıştırır
+  ./basla.sh test     Bütün testleri ve kural denetimlerini çalıştırır
+  ./basla.sh duzelt   Kod biçimini kendiliğinden düzeltir
   ./basla.sh durdur   Ortamı kapatır, veriler kalır
 BILGI
     ;;
@@ -73,8 +74,15 @@ BILGI
     docker_gerekli
     maven -B verify
     python_hazirla
-    (cd model-servisi && .venv/bin/python -m pytest -q)
+    (cd model-servisi && .venv/bin/ruff format --check . && .venv/bin/ruff check . && .venv/bin/python -m pytest -q)
     echo "Bütün testler geçti."
+    ;;
+  duzelt)
+    java_gerekli
+    maven -q spotless:apply
+    python_hazirla
+    (cd model-servisi && .venv/bin/ruff format . && .venv/bin/ruff check --fix .)
+    echo "Kod biçimi düzeltildi."
     ;;
   durum)
     docker_gerekli
@@ -85,6 +93,6 @@ BILGI
     $COMPOSE down
     ;;
   *)
-    hata "Bilinmeyen komut: $1. Kullanım: ./basla.sh [api|isci|model|test|durum|durdur]"
+    hata "Bilinmeyen komut: $1. Kullanım: ./basla.sh [api|isci|model|test|duzelt|durum|durdur]"
     ;;
 esac

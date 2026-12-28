@@ -1,0 +1,96 @@
+# Kural denetimi. Kurallar: backend/KURALLAR.md, mobil/KURALLAR.md, sozlesme/KURALLAR.md
+name: Denetim
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: denetim-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  sozlesme:
+    name: API sözleşmesi
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    env:
+      REDOCLY_TELEMETRY: "off"
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+      - name: Kurallar (S)
+        working-directory: sozlesme
+        run: npx --yes @redocly/cli@2.99.0 lint
+
+  backend:
+    name: Backend
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+      - name: main dalındaki Flyway dosyaları değişmedi (B-17)
+        if: github.event_name == 'pull_request'
+        env:
+          TABAN: ${{ github.event.pull_request.base.sha }}
+        run: |
+          degisen=$(git diff --name-status --no-renames --diff-filter=MD "$TABAN"...HEAD -- 'backend/uygulama/src/main/resources/db/migration/*.sql')
+          if [ -n "$degisen" ]; then
+            echo "::error::B-17: main dalına girmiş Flyway dosyası değiştirilemez veya silinemez."
+            echo "$degisen"
+            exit 1
+          fi
+      - uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: 21
+          cache: maven
+      - name: Biçim, kurallar ve testler (B)
+        working-directory: backend/uygulama
+        run: ./mvnw -B -ntp verify
+
+  model-servisi:
+    name: Model servisi
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    defaults:
+      run:
+        working-directory: backend/model-servisi
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.13"
+      - run: pip install -r requirements-gelistirme.txt
+      - name: Biçim ve kurallar (P)
+        run: |
+          ruff format --check .
+          ruff check .
+      - name: Testler
+        run: python -m pytest -q
+
+  mobil:
+    name: Mobil
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    defaults:
+      run:
+        working-directory: mobil
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: mobil/package-lock.json
+      - run: npm ci
+      - name: Biçim, kurallar, türler ve testler (M)
+        run: npm run denetle

@@ -67,7 +67,8 @@ Her süreç kendi terminal penceresinde açılır ve Ctrl+C ile kapanır.
 | `./basla.sh api` | Ortamı ve API sürecini açar |
 | `./basla.sh isci` | Ortamı ve işçi sürecini açar |
 | `./basla.sh model` | Model servisini açar |
-| `./basla.sh test` | Java ve Python testlerini çalıştırır |
+| `./basla.sh test` | Java ve Python testlerini ve kural denetimlerini çalıştırır |
+| `./basla.sh duzelt` | Kod biçimini kendiliğinden düzeltir |
 | `./basla.sh durum` | Ortamdaki programların durumunu gösterir |
 | `./basla.sh durdur` | Ortamı kapatır, veriler kalır |
 
@@ -121,6 +122,7 @@ Hazır örnekler `uygulama/src/test/java/tr/com/tein/tenu/` altındadır:
 | --- | --- |
 | `ApiAcilisTest` | API açılıyor, sağlık ucu herkese açık, diğer adresler belirteçsiz reddediliyor |
 | `IsciAcilisTest` | İşçi, web sunucusu açmadan başlıyor |
+| `kurallar/` | Kod, KURALLAR.md dosyasındaki yapıya uyuyor |
 | `VeritabaniKabi` | Test değildir; veritabanı isteyen testler `@Import(VeritabaniKabi.class)` ile kullanır |
 
 ## Kim nerede çalışır
@@ -153,12 +155,11 @@ Java paketleri `uygulama/src/main/java/tr/com/tein/tenu/` altındadır. Her pake
 
 ## Kod kuralları
 
-1. **Paketler birbirinin tablosuna erişmez.** Başka paketin verisi gerekiyorsa o paketin servisi çağrılır.
-2. **Dış modele yalnızca `model` paketi gider.** Diğer paketler modeli onun üzerinden kullanır.
-3. **Her uç varsayılan olarak kapalıdır.** Belirteçsiz açılması gereken uç `kimlik/GuvenlikAyari.java` dosyasında açıkça yazılır.
-4. **Şemayı yalnızca Flyway değiştirir.** Hibernate tablo oluşturmaz, yalnızca tabloların sınıflara uyduğunu denetler. Ayrıntı: [veritabanı değişiklikleri](uygulama/src/main/resources/db/migration/README.md).
-5. **Uç önce sözleşmeye yazılır.** Ayrıntı: [API sözleşmesi](../sozlesme/README.md).
-6. **Başka kurumun kaydı 404 döner.** Kaydın var olduğu bile belli edilmez.
+Bütün kurallar numaralı olarak **[KURALLAR.md](KURALLAR.md)** dosyasındadır ve istisnası yoktur. Kod yazmaya başlamadan önce okuyun; yeni bir paketin nasıl yazılacağı oradaki örnekte gösterilir.
+
+Kuralların çoğunu `./basla.sh test` ve her PR'da çalışan GitHub denetimi yakalar. Kod biçimini kendiliğinden düzeltmek için `./basla.sh duzelt` çalıştırın.
+
+Veritabanı değişiklikleri için ayrıca [veritabanı README dosyasına](uygulama/src/main/resources/db/migration/README.md) bakın.
 
 ## API'yi belirteçle denemek
 
@@ -207,6 +208,8 @@ Sunucuya göre değişen değerler ortam değişkeniyle verilir. Verilmezse geli
 | --- | --- |
 | `Docker kurulu ama çalışmıyor` | Docker uygulamasını açın, hazır olmasını bekleyip komutu yineleyin |
 | `Java 21 bulunamadı` | `brew install openjdk@21` çalıştırın |
+| `The following files had format violations` | `./basla.sh duzelt` çalıştırın |
+| `B-04 (backend/KURALLAR.md)` gibi bir ileti | Kod o numaralı kurala uymuyor, [KURALLAR.md](KURALLAR.md) dosyasında kuralı okuyup kodu düzeltin |
 | `port is already allocated` veya `Port 8080 was already in use` | O kapıyı kullanan programı `lsof -i :8080` ile bulup kapatın. API için başka kapı: `TENU_API_PORT=8090 ./basla.sh api` |
 | İlk açılış uzun sürüyor | İndirme sürüyordur. Başka bir terminalde `./basla.sh durum` ile bakın |
 | `No migrations found` uyarısı | Henüz tablo olmadığı için beklenir, ilk Flyway dosyasıyla kaybolur |

@@ -9,7 +9,10 @@
     "lint": "eslint .",
     "start": "react-native start",
     "test": "jest",
-    "tur-denetle": "tsc --noEmit"
+    "tur-denetle": "tsc --noEmit",
+    "bicim-denetle": "prettier --check App.tsx \"src/**/*.{ts,tsx}\" \"__tests__/**/*.{ts,tsx}\" \"*.js\"",
+    "bicim-duzelt": "prettier --write App.tsx \"src/**/*.{ts,tsx}\" \"__tests__/**/*.{ts,tsx}\" \"*.js\"",
+    "denetle": "npm run bicim-denetle && npm run lint -- --max-warnings 0 && npm run tur-denetle && npm test"
   },
   "dependencies": {
     "react": "19.3.0",
@@ -28,6 +31,7 @@
     "@react-native/metro-config": "0.89.1",
     "@react-native/typescript-config": "0.89.1",
     "@types/jest": "^29.5.13",
+    "@types/node": "^22.20.8",
     "@types/react": "^19.2.0",
     "@types/react-test-renderer": "^19.1.0",
     "eslint": "^8.19.0",

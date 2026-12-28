@@ -6,5 +6,5 @@ uygulama = FastAPI(title="TENU model servisi")
 
 
 @uygulama.get("/saglik")
-def saglik() -> dict:
+def saglik() -> dict[str, str | list[str]]:
     return {"durum": "CALISIYOR", "modeller": []}

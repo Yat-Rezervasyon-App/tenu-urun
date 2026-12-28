@@ -82,7 +82,7 @@ Alp'in backend'i bilgisayarına kurması gerekmez. Bir uç hazır olana kadar s�
 
    ```bash
    (cd backend && ./basla.sh test)
-   (cd mobil && npm test && npm run lint && npm run tur-denetle)
+   (cd mobil && npm run denetle)
    ```
 
 3. Değişikliği kaydedip gönderin ve GitHub'da bir birleştirme isteği (PR) açın:
@@ -93,9 +93,17 @@ Alp'in backend'i bilgisayarına kurması gerekmez. Bir uç hazır olana kadar s�
    git push -u origin HEAD
    ```
 
-4. Başka biri inceleyip onaylayınca PR `main` dalına alınır.
+4. GitHub'daki **Denetim** yeşil olunca ve başka biri onaylayınca PR `main` dalına alınır.
 
 ## Ortak kurallar
+
+Kod, aşağıdaki numaralı kurallara uyar. İstisnası yoktur; her PR'da otomatik denetlenir.
+
+- [Backend kod kuralları](backend/KURALLAR.md)
+- [Mobil kod kuralları](mobil/KURALLAR.md)
+- [API sözleşmesi kuralları](sozlesme/KURALLAR.md)
+
+Bunların yanında herkes için geçerli çalışma kuralları:
 
 1. **`main` her zaman çalışır durumdadır.** Doğrudan `main` dalına yazılmaz, bir başkasının onayıyla girilir.
 2. **PR küçük tutulur.** 400 satırı geçen değişiklik bölünür. Bir PR mümkünse yalnızca `backend/` veya yalnızca `mobil/` içinde kalır.

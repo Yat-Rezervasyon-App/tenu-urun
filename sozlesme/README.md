@@ -26,6 +26,7 @@ Aşağıdaki parça, bir toplantının ayrıntısını döndüren ucu tarif eder
 paths:
   /toplantilar/{id}:
     get:
+      operationId: toplantiAyrintisi
       summary: Toplantının ayrıntısı
       parameters:
         - name: id
@@ -56,6 +57,8 @@ components:
 ```
 
 ## Yazım kuralları
+
+Numaralı kuralların tamamı [KURALLAR.md](KURALLAR.md) dosyasındadır. En sık gerekenler:
 
 | Konu | Kural |
 | --- | --- |

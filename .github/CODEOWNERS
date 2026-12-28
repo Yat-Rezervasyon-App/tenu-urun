@@ -1,0 +1,11 @@
+# Kuralları ve denetimleri değiştiren PR için onayı istenecek kişi.
+/.github/                                                        @ahmettkuurt
+KURALLAR.md                                                      @ahmettkuurt
+/sozlesme/redocly.yaml                                           @ahmettkuurt
+/backend/uygulama/src/test/java/tr/com/tein/tenu/kurallar/       @ahmettkuurt
+/backend/model-servisi/ruff.toml                                 @ahmettkuurt
+/backend/model-servisi/testler/test_kurallar.py                  @ahmettkuurt
+/mobil/.eslintrc.js                                              @ahmettkuurt
+/mobil/.prettierrc.js                                            @ahmettkuurt
+/mobil/tsconfig.json                                             @ahmettkuurt
+/mobil/__tests__/kurallar.test.ts                                @ahmettkuurt
