@@ -9,6 +9,8 @@ import org.springframework.http.HttpStatusCode;
 import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.AccessDeniedException;
+import org.springframework.security.authentication.AuthenticationServiceException;
+import org.springframework.security.core.AuthenticationException;
 import org.springframework.validation.FieldError;
 import org.springframework.web.bind.MethodArgumentNotValidException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
@@ -29,11 +31,17 @@ class HataCevirici extends ResponseEntityExceptionHandler {
     }
 
     @ExceptionHandler
+    ResponseEntity<Object> oturumYok(AuthenticationException hata) {
+        return yanit(hata, HataTuru.OTURUM_YOK);
+    }
+
+    @ExceptionHandler
     ResponseEntity<Object> yetkiYok(AccessDeniedException hata) {
         return yanit(hata, HataTuru.YETKI_YOK);
     }
 
-    @ExceptionHandler
+    /** Kimlik sunucusuna ulaşılamaması kişinin oturumunu geçersiz kılmaz; 401 dönülse uygulama oturumu kapatırdı. */
+    @ExceptionHandler({Exception.class, AuthenticationServiceException.class})
     ResponseEntity<Object> beklenmeyenHata(Exception hata) {
         return yanit(hata, HataTuru.BEKLENMEYEN_HATA);
     }

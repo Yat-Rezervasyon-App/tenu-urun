@@ -2,6 +2,7 @@ package tr.com.tein.tenu.ortak;
 
 import jakarta.servlet.DispatcherType;
 import jakarta.servlet.FilterChain;
+import jakarta.servlet.RequestDispatcher;
 import jakarta.servlet.ServletException;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
@@ -9,20 +10,33 @@ import java.io.IOException;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.slf4j.MDC;
+import org.springframework.http.HttpStatusCode;
+import org.springframework.web.ErrorResponseException;
 import org.springframework.web.filter.OncePerRequestFilter;
+import org.springframework.web.servlet.HandlerExceptionResolver;
 import org.springframework.web.servlet.HandlerMapping;
 
-/** Her isteğe iz kodu verir ve isteğin sonucunu günlüğe yazar. */
+/** Her isteğe iz kodu verir ve denetleyiciye ulaşmadan oluşan hataları da {@link HataCevirici} sınıfına iletir. */
 class IstekFiltresi extends OncePerRequestFilter {
 
     private static final Logger log = LoggerFactory.getLogger(IstekFiltresi.class);
+
+    private final HandlerExceptionResolver hataCozucu;
+
+    IstekFiltresi(HandlerExceptionResolver hataCozucu) {
+        this.hataCozucu = hataCozucu;
+    }
 
     @Override
     protected void doFilterInternal(HttpServletRequest istek, HttpServletResponse yanit, FilterChain zincir)
             throws ServletException, IOException {
         MDC.put(IzKodu.AD, izKodu(istek));
         try {
-            ilerlet(istek, yanit, zincir);
+            if (istek.getDispatcherType() == DispatcherType.ERROR) {
+                sunucuHatasiniCevir(istek, yanit);
+            } else {
+                ilerlet(istek, yanit, zincir);
+            }
             gunlugeYaz(istek, yanit);
         } finally {
             MDC.remove(IzKodu.AD);
@@ -39,15 +53,22 @@ class IstekFiltresi extends OncePerRequestFilter {
         return false;
     }
 
-    private static void ilerlet(HttpServletRequest istek, HttpServletResponse yanit, FilterChain zincir)
+    private void ilerlet(HttpServletRequest istek, HttpServletResponse yanit, FilterChain zincir)
             throws ServletException {
         try {
             zincir.doFilter(istek, yanit);
         } catch (ServletException | IOException | RuntimeException hata) {
-            log.error("İstek hatayla bitti: {} {}\n{}", istek.getMethod(), kalip(istek), HataIzi.mesajsiz(hata));
-            // Asıl hata iletilmez; web sunucusu onu iz kodu olmadan ve mesajıyla günlüğe yazardı (B-13).
-            throw new ServletException("İstek hatayla bitti");
+            if (yanit.isCommitted() || hataCozucu.resolveException(istek, yanit, null, hata) == null) {
+                log.error("İstek hatayla bitti: {} {}\n{}", istek.getMethod(), kalip(istek), HataIzi.mesajsiz(hata));
+                // Asıl hata iletilmez; web sunucusu onu iz kodu olmadan ve mesajıyla günlüğe yazardı (B-13).
+                throw new ServletException("İstek hatayla bitti");
+            }
         }
+    }
+
+    private void sunucuHatasiniCevir(HttpServletRequest istek, HttpServletResponse yanit) {
+        int durum = (int) istek.getAttribute(RequestDispatcher.ERROR_STATUS_CODE);
+        hataCozucu.resolveException(istek, yanit, null, new ErrorResponseException(HttpStatusCode.valueOf(durum)));
     }
 
     /** Aynı istek sunucu içinde yeniden yönlendirilince kodu değişmez. İstemcinin gönderdiği koda güvenilmez. */
