@@ -26,13 +26,13 @@ import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.config.EnableJpaRepositories;
 import org.springframework.test.context.ActiveProfiles;
 import tools.jackson.databind.json.JsonMapper;
+import tr.com.tein.tenu.TenuUygulamasi;
 import tr.com.tein.tenu.VeritabaniKabi;
 
 /**
  * Sayfaların gerçek PostgreSQL'de eksiksiz ve tekrarsız geldiğini dener.
  *
- * <p>Deneme tablosu {@code @Entity} yerine yalnızca bu testin yüklediği XML dosyasıyla tanımlanır; yoksa bütün testlerin
- * veritabanında aranırdı.
+ * <p>Deneme tablosu {@code @Entity} değil XML ile tanımlanır; yoksa bütün testlerin veritabanında aranırdı.
  */
 @SpringBootTest(
         properties = {
@@ -151,7 +151,7 @@ class SayfalamaTest {
     }
 
     @TestConfiguration(proxyBeanMethods = false)
-    @EnableJpaRepositories(considerNestedRepositories = true)
+    @EnableJpaRepositories(basePackageClasses = TenuUygulamasi.class, considerNestedRepositories = true)
     static class DenemeAyari {}
 
     interface CumleDeposu extends JpaRepository<Cumle, UUID> {
