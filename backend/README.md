@@ -13,6 +13,7 @@ Mobil uygulamanın konuştuğu sunucu tarafı. Emre ve Zeynep aynı projede, ayr
 - [Kim nerede çalışır](#kim-nerede-çalışır)
 - [Kod kuralları](#kod-kuralları)
 - [Hata döndürmek ve iz kodu](#hata-döndürmek-ve-iz-kodu)
+- [Sayfalı liste döndürmek](#sayfalı-liste-döndürmek)
 - [API'yi belirteçle denemek](#apiyi-belirteçle-denemek)
 - [Ayarlar](#ayarlar)
 - [Sorun giderme](#sorun-giderme)
@@ -183,6 +184,30 @@ class DavetSuresiHatasi extends UygulamaHatasi {
 ```
 
 `traceId`, isteğin günlükteki satırlarında `[iz:…]` olarak yazar. Hata mesajları kişisel veri taşıyabildiği için günlüğe yalnızca hatanın sınıfı ve kod satırları yazılır (B-13).
+
+## Sayfalı liste döndürmek
+
+Bütün listeler `{icerik, sonraki}` gövdesiyle döner. Mobil uygulama sonraki sayfayı, aldığı `sonraki` değerini geri göndererek ister; değer boşsa liste bitmiştir. Depo bir `Window` döner, gerisini `ortak` paketindeki `SayfaSirasi` yapar:
+
+```java
+interface ToplantiDeposu extends JpaRepository<Toplanti, UUID> {
+    Window<Toplanti> findByKurumId(UUID kurumId, ScrollPosition konum, Limit adet, Sort siralama);
+}
+```
+
+```java
+private static final SayfaSirasi SIRA = SayfaSirasi.azalan("olusturma", Instant::parse);
+
+SayfaYaniti<ToplantiYaniti> listele(UUID kurumId, String sonraki) {
+    return SIRA.yanit(
+            depo.findByKurumId(kurumId, SIRA.konum(sonraki), Limit.of(50), SIRA.siralama()),
+            toplanti -> new ToplantiYaniti(toplanti.id(), toplanti.baslik()));
+}
+```
+
+- Sıralanan alan `NOT NULL` olmalıdır. Eşit değerler `id` ile sıralanır; tabloya süzülen alan, sıralanan alan ve `id` için birlikte bir dizin ekleyin.
+- `sonraki` içindeki sıralama değeri istemciye görünür. Başkasının görmemesi gereken bir alana göre sıralamayın.
+- Bozuk `sonraki` 400 döner.
 
 ## API'yi belirteçle denemek
 
