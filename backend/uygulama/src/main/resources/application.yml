@@ -16,4 +16,4 @@ spring:
     locations: classpath:db/migration
 logging:
   pattern:
-    correlation: "[iz:%X{izKodu:--}] "   # Bir isteğin bütün satırları bu kodla bulunur.
+    correlation: "[iz:%X{izKodu:--}] "   # Hata yanıtındaki traceId günlükte bu kodla aranır.

@@ -12,6 +12,7 @@ Mobil uygulamanın konuştuğu sunucu tarafı. Emre ve Zeynep aynı projede, ayr
 - [Testler](#testler)
 - [Kim nerede çalışır](#kim-nerede-çalışır)
 - [Kod kuralları](#kod-kuralları)
+- [Hata döndürmek ve iz kodu](#hata-döndürmek-ve-iz-kodu)
 - [API'yi belirteçle denemek](#apiyi-belirteçle-denemek)
 - [Ayarlar](#ayarlar)
 - [Sorun giderme](#sorun-giderme)
@@ -160,6 +161,28 @@ Bütün kurallar numaralı olarak **[KURALLAR.md](KURALLAR.md)** dosyasındadır
 Kuralların çoğunu `./basla.sh test` ve her PR'da çalışan GitHub denetimi yakalar. Kod biçimini kendiliğinden düzeltmek için `./basla.sh duzelt` çalıştırın.
 
 Veritabanı değişiklikleri için ayrıca [veritabanı README dosyasına](uygulama/src/main/resources/db/migration/README.md) bakın.
+
+## Hata döndürmek ve iz kodu
+
+Bütün hatalar `{code, message, traceId}` gövdesiyle döner. Servis yalnızca hatayı fırlatır, yanıta `ortak` paketi çevirir:
+
+```java
+throw new UygulamaHatasi(HataTuru.BULUNAMADI);
+```
+
+Mobil uygulamanın ayrı davranması gereken durumda paket kendi hatasını türetir ve özel bir kod verir:
+
+```java
+class DavetSuresiHatasi extends UygulamaHatasi {
+    private static final long serialVersionUID = 1L;
+
+    DavetSuresiHatasi() {
+        super(HataTuru.CAKISMA, "DAVET_SURESI_DOLDU", "Davetin süresi dolmuş.");
+    }
+}
+```
+
+`traceId`, isteğin günlükteki satırlarında `[iz:…]` olarak yazar. Hata mesajları kişisel veri taşıyabildiği için günlüğe yalnızca hatanın sınıfı ve kod satırları yazılır (B-13).
 
 ## API'yi belirteçle denemek
 
