@@ -14,3 +14,6 @@ spring:
       ddl-auto: validate   # Şemayı yalnızca Flyway değiştirir.
   flyway:
     locations: classpath:db/migration
+logging:
+  pattern:
+    correlation: "[iz:%X{izKodu:--}] "   # Bir isteğin bütün satırları bu kodla bulunur.
