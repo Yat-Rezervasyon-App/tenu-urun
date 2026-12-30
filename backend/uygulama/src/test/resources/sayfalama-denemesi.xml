@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- SayfalamaTest'in deneme tablosu. @Entity ile yazılsaydı bütün testlerin veritabanında aranırdı. -->
+<entity-mappings xmlns="https://jakarta.ee/xml/ns/persistence/orm" version="3.2">
+    <entity class="tr.com.tein.tenu.ortak.SayfalamaTest$Cumle" name="Cumle" access="FIELD" metadata-complete="true">
+        <attributes>
+            <id name="id"/>
+        </attributes>
+    </entity>
+</entity-mappings>

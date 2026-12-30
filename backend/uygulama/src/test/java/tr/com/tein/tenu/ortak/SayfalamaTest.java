@@ -1,21 +1,22 @@
-package tr.com.tein.deneme;
+package tr.com.tein.tenu.ortak;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-import jakarta.persistence.Entity;
-import jakarta.persistence.Id;
+import java.nio.charset.StandardCharsets;
 import java.time.Instant;
 import java.util.ArrayList;
+import java.util.Base64;
 import java.util.Comparator;
 import java.util.List;
 import java.util.UUID;
 import java.util.stream.IntStream;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.boot.SpringBootConfiguration;
-import org.springframework.boot.autoconfigure.EnableAutoConfiguration;
 import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.boot.test.context.TestConfiguration;
 import org.springframework.context.annotation.Import;
 import org.springframework.data.domain.Limit;
 import org.springframework.data.domain.ScrollPosition;
@@ -23,19 +24,23 @@ import org.springframework.data.domain.Sort;
 import org.springframework.data.domain.Window;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.config.EnableJpaRepositories;
+import org.springframework.test.context.ActiveProfiles;
 import tools.jackson.databind.json.JsonMapper;
 import tr.com.tein.tenu.VeritabaniKabi;
-import tr.com.tein.tenu.ortak.SayfaSirasi;
-import tr.com.tein.tenu.ortak.SayfaYaniti;
 
 /**
  * Sayfaların gerçek PostgreSQL'de eksiksiz ve tekrarsız geldiğini dener.
  *
- * <p>Uygulamanın paketi dışındadır: içeride olsaydı deneme varlığı bütün testlerin veritabanı şemasında aranırdı.
+ * <p>Deneme tablosu {@code @Entity} yerine yalnızca bu testin yüklediği XML dosyasıyla tanımlanır; yoksa bütün testlerin
+ * veritabanında aranırdı.
  */
 @SpringBootTest(
-        webEnvironment = SpringBootTest.WebEnvironment.NONE,
-        properties = {"spring.flyway.enabled=false", "spring.jpa.hibernate.ddl-auto=create"})
+        properties = {
+            "spring.flyway.enabled=false",
+            "spring.jpa.hibernate.ddl-auto=create",
+            "spring.jpa.mapping-resources=sayfalama-denemesi.xml"
+        })
+@ActiveProfiles("isci")
 @Import(VeritabaniKabi.class)
 class SayfalamaTest {
 
@@ -101,9 +106,25 @@ class SayfalamaTest {
         assertThat(oku(BASTAN_SONA, sonraki).icerik()).isNotEmpty().isSubsetOf(kendi);
     }
 
+    @ParameterizedTest
+    @ValueSource(strings = {"0001-01-01T00:00:00Z", "9999-12-31T23:59:59.999999999Z"})
+    void kabulEdilenEnUcZamanlarSorgulanabilir(String zaman) {
+        assertThat(oku(YENIDEN_ESKIYE, sonraki(zaman)).sonraki()).isNull();
+    }
+
+    @ParameterizedTest
+    @ValueSource(longs = {Long.MIN_VALUE, Long.MAX_VALUE})
+    void enUcSayilarSorgulanabilir(long sayi) {
+        assertThat(oku(BASTAN_SONA, sonraki(Long.toString(sayi))).sonraki()).isNull();
+    }
+
     @Test
     void bosListeSozlesmedekiAlanlariTasir() {
         assertThat(json.writeValueAsString(oku(YENIDEN_ESKIYE, null))).isEqualTo("{\"icerik\":[],\"sonraki\":null}");
+    }
+
+    private static String sonraki(String deger) {
+        return Base64.getUrlEncoder().encodeToString((KURUM + "," + deger).getBytes(StandardCharsets.UTF_8));
     }
 
     private List<UUID> hepsiniOku(SayfaSirasi sira) {
@@ -129,8 +150,7 @@ class SayfalamaTest {
                 .toList());
     }
 
-    @SpringBootConfiguration
-    @EnableAutoConfiguration
+    @TestConfiguration(proxyBeanMethods = false)
     @EnableJpaRepositories(considerNestedRepositories = true)
     static class DenemeAyari {}
 
@@ -138,10 +158,8 @@ class SayfalamaTest {
         Window<Cumle> findByKurumId(UUID kurumId, ScrollPosition konum, Limit adet, Sort siralama);
     }
 
-    @Entity
     static class Cumle {
 
-        @Id
         private UUID id;
 
         private UUID kurumId;

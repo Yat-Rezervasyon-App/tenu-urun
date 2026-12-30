@@ -2,6 +2,9 @@ package tr.com.tein.tenu.ortak;
 
 import java.nio.charset.StandardCharsets;
 import java.time.DateTimeException;
+import java.time.Instant;
+import java.time.LocalDate;
+import java.time.ZoneOffset;
 import java.util.Base64;
 import java.util.Map;
 import java.util.UUID;
@@ -60,8 +63,11 @@ public final class SayfaSirasi {
             if (parcalar.length != 2) {
                 throw gecersizSayfa();
             }
-            return ScrollPosition.forward(
-                    Map.of(KIMLIK, UUID.fromString(parcalar[0]), alan, cozucu.apply(parcalar[1])));
+            Object deger = cozucu.apply(parcalar[1]);
+            if (!saklanabilirMi(deger)) {
+                throw gecersizSayfa();
+            }
+            return ScrollPosition.forward(Map.of(KIMLIK, UUID.fromString(parcalar[0]), alan, deger));
         } catch (IllegalArgumentException | DateTimeException hata) {
             throw gecersizSayfa();
         }
@@ -76,6 +82,20 @@ public final class SayfaSirasi {
         Map<String, Object> degerler = ((KeysetScrollPosition) konum).getKeys();
         String metin = degerler.get(KIMLIK) + AYRAC + degerler.get(alan);
         return Base64.getUrlEncoder().withoutPadding().encodeToString(metin.getBytes(StandardCharsets.UTF_8));
+    }
+
+    /** Java'nın okuyup PostgreSQL'in saklayamadığı değer sorguya giderse yanıt 400 yerine 500 olurdu. */
+    private static boolean saklanabilirMi(Object deger) {
+        return switch (deger) {
+            case Instant zaman -> yilUygunMu(zaman.atOffset(ZoneOffset.UTC).getYear());
+            case LocalDate gun -> yilUygunMu(gun.getYear());
+            case String metin -> metin.indexOf('\0') < 0;
+            default -> true;
+        };
+    }
+
+    private static boolean yilUygunMu(int yil) {
+        return yil >= 1 && yil <= 9999;
     }
 
     private static UygulamaHatasi gecersizSayfa() {
