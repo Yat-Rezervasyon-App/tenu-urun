@@ -9,7 +9,7 @@ import org.springframework.core.Ordered;
 
 @Configuration
 @Profile("api")
-class HataAyari {
+class IstekAyari {
 
     /** En dıştaki filtredir; güvenlik filtresinin yazdığı satırlar da iz kodu taşır. */
     @Bean

@@ -1,5 +1,6 @@
 package tr.com.tein.tenu.ortak;
 
+import jakarta.servlet.DispatcherType;
 import jakarta.servlet.FilterChain;
 import jakarta.servlet.ServletException;
 import jakarta.servlet.http.HttpServletRequest;
@@ -21,7 +22,7 @@ class IstekFiltresi extends OncePerRequestFilter {
             throws ServletException, IOException {
         MDC.put(IzKodu.AD, izKodu(istek));
         try {
-            zincir.doFilter(istek, yanit);
+            ilerlet(istek, yanit, zincir);
             gunlugeYaz(istek, yanit);
         } finally {
             MDC.remove(IzKodu.AD);
@@ -38,6 +39,17 @@ class IstekFiltresi extends OncePerRequestFilter {
         return false;
     }
 
+    private static void ilerlet(HttpServletRequest istek, HttpServletResponse yanit, FilterChain zincir)
+            throws ServletException {
+        try {
+            zincir.doFilter(istek, yanit);
+        } catch (ServletException | IOException | RuntimeException hata) {
+            log.error("İstek hatayla bitti: {} {}\n{}", istek.getMethod(), kalip(istek), HataIzi.mesajsiz(hata));
+            // Asıl hata iletilmez; web sunucusu onu iz kodu olmadan ve mesajıyla günlüğe yazardı (B-13).
+            throw new ServletException("İstek hatayla bitti");
+        }
+    }
+
     /** Aynı istek sunucu içinde yeniden yönlendirilince kodu değişmez. İstemcinin gönderdiği koda güvenilmez. */
     private static String izKodu(HttpServletRequest istek) {
         if (istek.getAttribute(IzKodu.AD) instanceof String onceki) {
@@ -48,12 +60,18 @@ class IstekFiltresi extends OncePerRequestFilter {
         return yeni;
     }
 
-    /** Adresin kendisi değil kalıbı yazılır, çünkü adres davet kodu veya kişisel veri taşıyabilir. */
+    /** Hata yönlendirmesi ayrı bir istek değildir; sonucu ilk geçişte yazılmıştır. */
     private static void gunlugeYaz(HttpServletRequest istek, HttpServletResponse yanit) {
-        Object kalip = istek.getAttribute(HandlerMapping.BEST_MATCHING_PATTERN_ATTRIBUTE);
+        boolean hataYonlendirmesi = istek.getDispatcherType() == DispatcherType.ERROR;
         boolean saglikDenetimi = istek.getRequestURI().startsWith("/actuator/");
-        if (!saglikDenetimi && !istek.isAsyncStarted()) {
-            log.info("İstek bitti: {} {} {}", istek.getMethod(), kalip == null ? "-" : kalip, yanit.getStatus());
+        if (!hataYonlendirmesi && !saglikDenetimi && !istek.isAsyncStarted()) {
+            log.info("İstek bitti: {} {} {}", istek.getMethod(), kalip(istek), yanit.getStatus());
         }
+    }
+
+    /** Adresin kendisi değil kalıbı yazılır, çünkü adres davet kodu veya kişisel veri taşıyabilir. */
+    private static Object kalip(HttpServletRequest istek) {
+        Object kalip = istek.getAttribute(HandlerMapping.BEST_MATCHING_PATTERN_ATTRIBUTE);
+        return kalip == null ? "-" : kalip;
     }
 }
