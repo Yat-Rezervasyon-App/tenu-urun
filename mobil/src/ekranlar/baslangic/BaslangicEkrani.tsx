@@ -1,13 +1,25 @@
 import React from 'react';
-import { Sayfa } from '../../ui/Sayfa';
-import { Yazi } from '../../ui/Yazi';
+import { Altbilgi } from '../../ui/altbilgi/Altbilgi';
+import { AppLogosu } from '../../ui/appLogosu/AppLogosu';
+import { Bolum } from '../../ui/bolum/Bolum';
+import { Kapsayici } from '../../ui/kapsayici/Kapsayici';
+import { Sayfa } from '../../ui/sayfa/Sayfa';
+import { Yukleniyor } from '../../ui/yukleniyor/Yukleniyor';
 
-/** Uygulamanın açıldığını gösteren geçici ekran. İlk gerçek ekran gelince silinir. */
+/** Uygulama açılırken görünen ekran. */
 export function BaslangicEkrani() {
   return (
     <Sayfa>
-      <Yazi tur="baslik">TENU</Yazi>
-      <Yazi>Boş proje çalışıyor.</Yazi>
+      <Kapsayici ortala>
+        <Bolum
+          ortala
+          simge={<AppLogosu />}
+          aciklama="Toplantı ve kurumsal hafıza"
+        >
+          <Yukleniyor />
+        </Bolum>
+      </Kapsayici>
+      <Altbilgi metin="Toplantı ve kurumsal hafıza" />
     </Sayfa>
   );
 }

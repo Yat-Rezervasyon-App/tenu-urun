@@ -3,12 +3,19 @@ import { Text } from 'react-native';
 import ReactTestRenderer from 'react-test-renderer';
 import { BaslangicEkrani } from '../../../src/ekranlar/baslangic/BaslangicEkrani';
 
-test('uygulamanın adını gösterir', async () => {
+test('logoyu, açıklamayı ve altbilgiyi gösterir', async () => {
   let agac!: ReactTestRenderer.ReactTestRenderer;
   await ReactTestRenderer.act(() => {
     agac = ReactTestRenderer.create(<BaslangicEkrani />);
   });
 
-  const yazilar = agac.root.findAllByType(Text).map(y => y.props.children);
-  expect(yazilar).toContain('TENU');
+  const yazilar = agac.root
+    .findAllByType(Text)
+    .map(yazi => yazi.props.children);
+  expect(yazilar).toEqual([
+    'TENU',
+    'Toplantı ve kurumsal hafıza',
+    'TENU',
+    'Toplantı ve kurumsal hafıza',
+  ]);
 });

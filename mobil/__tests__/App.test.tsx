@@ -1,14 +1,13 @@
 import React from 'react';
-import { Text } from 'react-native';
 import ReactTestRenderer from 'react-test-renderer';
 import App from '../App';
+import { GirisEkrani } from '../src/ekranlar/giris/GirisEkrani';
 
-test('uygulama başlangıç ekranını açar', async () => {
+test('kayıtlı oturum yoksa uygulama giriş ekranını açar', async () => {
   let agac!: ReactTestRenderer.ReactTestRenderer;
-  await ReactTestRenderer.act(() => {
+  await ReactTestRenderer.act(async () => {
     agac = ReactTestRenderer.create(<App />);
   });
 
-  const yazilar = agac.root.findAllByType(Text).map(y => y.props.children);
-  expect(yazilar).toContain('TENU');
+  expect(agac.root.findAllByType(GirisEkrani)).toHaveLength(1);
 });
