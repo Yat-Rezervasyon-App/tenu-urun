@@ -9,7 +9,7 @@ import static tr.com.tein.tenu.kurallar.KuralDenetimi.KOK;
 import com.tngtech.archunit.core.domain.JavaAnnotation;
 import com.tngtech.archunit.core.domain.JavaClass;
 import com.tngtech.archunit.core.domain.JavaClasses;
-import com.tngtech.archunit.core.domain.JavaMethod;
+import com.tngtech.archunit.core.domain.JavaMember;
 import com.tngtech.archunit.core.domain.properties.HasAnnotations;
 import jakarta.persistence.CollectionTable;
 import jakarta.persistence.Entity;
@@ -25,6 +25,7 @@ import java.util.Arrays;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
+import java.util.Optional;
 import java.util.Set;
 import java.util.TreeMap;
 import java.util.TreeSet;
@@ -39,21 +40,17 @@ import org.springframework.data.jpa.repository.QueryRewriter;
 /** Sorgu metinlerinin yalnızca kendi paketinin tablolarına eriştiğini denetler (B-03). Test değildir. */
 final class SorguDenetimi {
 
-    /** Sorgusu depoda görünmeyen işaretler. */
-    private static final Set<String> SORGU_SAKLAYAN = Set.of(
-            "NamedQuery",
-            "NamedQueries",
-            "NamedNativeQuery",
-            "NamedNativeQueries",
-            "NamedStoredProcedureQuery",
-            "NamedStoredProcedureQueries",
-            "Procedure",
-            "SecondaryTable",
-            "SecondaryTables");
+    /** Sorgusu depoda görünmeyen işaretler. @Query yalnızca depo metodunda serbesttir. */
+    private static final String SORGU_SAKLAYAN =
+            "(Named)?(Native|StoredProcedure)?Quer(y|ies)|Procedure|SecondaryTables?";
 
     /** Eşleme dosyası içeriği ve onu gösteren ayar; Spring ayar adını tire ve alt çizgiden bağımsız okur. */
     private static final Pattern ESLEME =
             Pattern.compile("(?i)<(?:\\w+:)?(?:entity|hibernate)-mappings?\\b|mapping[-_]?resources");
+
+    /** Tırnak içindeki metni SQL olarak çalıştıran işlevler: HQL'de sql('…'), PostgreSQL'de query_to_xml('…'). */
+    private static final Pattern METIN_CALISTIRAN =
+            Pattern.compile("(?i)\\b(?:sql|dblink\\w*|ts_stat|ts_rewrite|\\w+_to_xml\\w*)(?:[\"`]?\\s*\\(|'\\s*,)");
 
     private final Map<String, Set<String>> tabloSahipleri = new TreeMap<>();
     private final Map<String, Set<String>> varlikSahipleri = new TreeMap<>();
@@ -70,7 +67,6 @@ final class SorguDenetimi {
             }
         });
         for (JavaClass sinif : siniflar) {
-            sinif.getMethods().forEach(denetim::sorgulariDenetle);
             ogeler(sinif).forEach(oge -> denetim.isaretleriDenetle(sinif, oge));
         }
         return denetim.ihlaller;
@@ -119,51 +115,44 @@ final class SorguDenetimi {
         String tablo =
                 varlik.tryGetAnnotationOfType(Table.class).map(Table::name).orElse("");
         ekle(tabloSahipleri, yilanBicimi(dolu(tablo, ad)), paket);
-        for (var alan : varlik.getMembers()) {
-            alan.tryGetAnnotationOfType(JoinTable.class)
-                    .filter(t -> !t.name().isEmpty())
-                    .ifPresent(t -> ekle(tabloSahipleri, yilanBicimi(t.name()), paket));
-            alan.tryGetAnnotationOfType(CollectionTable.class)
-                    .filter(t -> !t.name().isEmpty())
-                    .ifPresent(t -> ekle(tabloSahipleri, yilanBicimi(t.name()), paket));
-        }
-    }
-
-    private void sorgulariDenetle(JavaMethod metot) {
-        metot.tryGetAnnotationOfType(Query.class)
-                .ifPresent(q ->
-                        sorguyuDenetle(metot, q.nativeQuery(), q.name() + q.countName(), q.value(), q.countQuery()));
-        metot.tryGetAnnotationOfType(NativeQuery.class)
-                .ifPresent(q -> sorguyuDenetle(metot, true, q.name() + q.countName(), q.value(), q.countQuery()));
-    }
-
-    private void sorguyuDenetle(JavaMethod metot, boolean sql, String disAd, String sorgu, String sayma) {
-        String yer = metot.getFullName();
-        if (!disAd.isEmpty() || sorgu.isBlank()) {
-            ihlaller.add(yer + ": sorgu metni @Query içinde yazılmalı");
-        }
-        metniDenetle(metot.getOwner(), yer, sorgu, sql);
-        metniDenetle(metot.getOwner(), yer, sayma, sql);
+        varlik.getMembers().stream()
+                .flatMap(alan -> alan.getAnnotations().stream())
+                .filter(i -> turu(i, JoinTable.class) || turu(i, CollectionTable.class))
+                .filter(i -> !deger(i, "name").isEmpty())
+                .forEach(i -> ekle(tabloSahipleri, yilanBicimi(deger(i, "name")), paket));
     }
 
     private void isaretleriDenetle(JavaClass sinif, HasAnnotations<?> oge) {
         for (JavaAnnotation<?> isaret : oge.getAnnotations()) {
-            JavaClass tur = isaret.getRawType();
-            String yer = sinif.getName() + ": @" + tur.getSimpleName();
-            boolean sorguIsaretiTureten =
-                    oge == sinif && (tur.isEquivalentTo(Query.class) || tur.isEquivalentTo(NativeQuery.class));
-            boolean sorguDosyasi =
-                    !isaret.get("namedQueriesLocation").orElse("").equals("");
-            if (SORGU_SAKLAYAN.contains(tur.getSimpleName()) || sorguIsaretiTureten || sorguDosyasi) {
+            String tur = isaret.getRawType().getSimpleName();
+            String yer = (oge instanceof JavaMember uye ? uye.getFullName() : sinif.getName()) + ": @" + tur;
+            if (oge != sinif && (turu(isaret, Query.class) || turu(isaret, NativeQuery.class))) {
+                sorguyuDenetle(sinif, yer, isaret);
+            } else if (tur.matches(SORGU_SAKLAYAN)
+                    || !deger(isaret, "namedQueriesLocation").isEmpty()) {
                 ihlaller.add(yer + " kullanılmaz, sorgu depodaki @Query içinde yazılmalı");
-            } else if (tur.getPackageName().equals("org.hibernate.annotations")) {
+            } else if (isaret.getRawType().getPackageName().equals("org.hibernate.annotations")) {
                 // @Formula ve @SQLRestriction gibi işaretler tam sorgu değil, sorgunun bir parçasını taşır.
                 metinler(isaret).forEach(m -> metniDenetle(sinif, yer, "(" + m + ")", true));
             }
         }
     }
 
+    private void sorguyuDenetle(JavaClass sinif, String yer, JavaAnnotation<?> isaret) {
+        if (deger(isaret, "value").isBlank() || !(deger(isaret, "name") + deger(isaret, "countName")).isEmpty()) {
+            ihlaller.add(yer + " metni işaretin içinde yazılmalı");
+        }
+        boolean sql =
+                turu(isaret, NativeQuery.class) || isaret.get("nativeQuery").equals(Optional.of(true));
+        metniDenetle(sinif, yer, deger(isaret, "value"), sql);
+        metniDenetle(sinif, yer, deger(isaret, "countQuery"), sql);
+        metniDenetle(sinif, yer, "(" + deger(isaret, "countProjection") + ")", sql);
+    }
+
     private void metniDenetle(JavaClass sinif, String yer, String metin, boolean sql) {
+        if (METIN_CALISTIRAN.matcher(metin).find()) {
+            ihlaller.add(yer + ": tırnak içinde SQL çalıştıran işlev kullanılmaz");
+        }
         Map<String, Set<String>> sahipler = sql ? tabloSahipleri : varlikSahipleri;
         for (String ad : SorguMetni.tablolar(metin, sahipler.keySet())) {
             if (!sql && ad.contains(".") && !ad.startsWith(KOK)) {
@@ -195,6 +184,14 @@ final class SorguDenetimi {
     private static void ekle(Map<String, Set<String>> sahipler, String ad, String paket) {
         sahipler.computeIfAbsent(ad.toLowerCase(Locale.ROOT), a -> new TreeSet<>())
                 .add(paket);
+    }
+
+    private static boolean turu(JavaAnnotation<?> isaret, Class<?> tur) {
+        return isaret.getRawType().isEquivalentTo(tur);
+    }
+
+    private static String deger(JavaAnnotation<?> isaret, String alan) {
+        return (String) isaret.get(alan).orElse("");
     }
 
     private static String dolu(String deger, String yoksa) {

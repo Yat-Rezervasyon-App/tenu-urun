@@ -73,7 +73,9 @@ class SorguKurallariTest {
                 "@Query(value = \"delete from toplanti\", nativeQuery = true)",
                 "@Query(\"select t from Toplanti t\")",
                 "@Query(\"from tr.com.tein.tenu.toplanti.Toplanti\")",
-                "@Query(value = \"from Bildirim\", countQuery = \"select 1 from Toplanti\")"
+                "@Query(value = \"from Bildirim\", countQuery = \"select 1 from Toplanti\")",
+                "@Query(value = \"from Bildirim\", countProjection = \"(select max(t.id) from Toplanti t)\")",
+                "@NativeQuery(value = \"select * from bildirim\", countProjection = \"(select 1 from toplanti)\")"
             })
     void baskaPaketinTablosuYakalanir(String isaret) throws IOException {
         assertThat(depo(isaret))
@@ -102,7 +104,14 @@ class SorguKurallariTest {
     }
 
     @ParameterizedTest
-    @ValueSource(strings = {"@Query(name = \"Bildirim.bul\")", "@Procedure(\"temizle\")"})
+    @ValueSource(
+            strings = {
+                "@Query(name = \"Bildirim.bul\")",
+                "@Procedure(\"temizle\")",
+                "@Query(\"select sql('(select count(*) from toplanti)') from Bildirim b\")",
+                "@Query(\"select function('query_to_xml', 'select 1 from toplanti') from Bildirim b\")",
+                "@Query(value = \"select b.sql, b from Bildirim b\", countProjection = \"SQL ('1')\")"
+            })
     void metniGorunmeyenSorguReddedilir(String isaret) throws IOException {
         assertThat(depo(isaret)).hasSize(1);
     }
