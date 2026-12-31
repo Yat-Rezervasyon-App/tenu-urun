@@ -17,6 +17,9 @@ import jakarta.persistence.EntityManager;
 import jakarta.persistence.EntityManagerFactory;
 import jakarta.persistence.JoinTable;
 import jakarta.persistence.Table;
+import java.io.IOException;
+import java.nio.file.Files;
+import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
@@ -25,8 +28,10 @@ import java.util.Map;
 import java.util.Set;
 import java.util.TreeMap;
 import java.util.TreeSet;
+import java.util.regex.Pattern;
 import java.util.stream.Stream;
 import org.hibernate.SharedSessionContract;
+import org.springframework.data.jpa.domain.JpaSort;
 import org.springframework.data.jpa.repository.NativeQuery;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.jpa.repository.QueryRewriter;
@@ -45,6 +50,10 @@ final class SorguDenetimi {
             "Procedure",
             "SecondaryTable",
             "SecondaryTables");
+
+    /** Eşleme dosyası içeriği ve onu gösteren ayar; Spring ayar adını tire ve alt çizgiden bağımsız okur. */
+    private static final Pattern ESLEME =
+            Pattern.compile("(?i)<(?:\\w+:)?(?:entity|hibernate)-mappings?\\b|mapping[-_]?resources");
 
     private final Map<String, Set<String>> tabloSahipleri = new TreeMap<>();
     private final Map<String, Set<String>> varlikSahipleri = new TreeMap<>();
@@ -71,16 +80,35 @@ final class SorguDenetimi {
     static List<String> denetlenemeyenYollar(JavaClasses siniflar) {
         return noClasses()
                 .should()
-                .dependOnClassesThat(resideInAnyPackage("java.sql..", "org.springframework.jdbc..")
-                        .or(assignableTo(EntityManager.class))
-                        .or(assignableTo(EntityManagerFactory.class))
-                        .or(assignableTo(SharedSessionContract.class))
-                        .or(assignableTo(jakarta.persistence.Query.class))
-                        .or(equivalentTo(QueryRewriter.class)))
+                .dependOnClassesThat(
+                        resideInAnyPackage("java.sql..", "org.springframework.jdbc..", "org.hibernate.query..")
+                                .or(assignableTo(EntityManager.class))
+                                .or(assignableTo(EntityManagerFactory.class))
+                                .or(assignableTo(SharedSessionContract.class))
+                                .or(assignableTo(jakarta.persistence.Query.class))
+                                .or(equivalentTo(QueryRewriter.class))
+                                .or(equivalentTo(JpaSort.class))
+                                .or(equivalentTo(JpaSort.JpaOrder.class)))
                 .allowEmptyShould(true)
                 .evaluate(siniflar)
                 .getFailureReport()
                 .getDetails();
+    }
+
+    /** Sınıflarda görünmeyen sorgular: adlandırılmış sorgu ve eşleme dosyaları. */
+    static List<String> dosyadakiSorgular(Path kaynaklar) throws IOException {
+        List<String> ihlaller = new ArrayList<>();
+        try (Stream<Path> dosyalar = Files.walk(kaynaklar)) {
+            for (Path dosya : dosyalar.filter(Files::isRegularFile).sorted().toList()) {
+                String ad = dosya.getFileName().toString();
+                boolean metin = ad.matches(".*\\.(xml|ya?ml|properties)");
+                if (ad.equals("jpa-named-queries.properties")
+                        || metin && ESLEME.matcher(Files.readString(dosya)).find()) {
+                    ihlaller.add(dosya + ": sorgu dosyada değil, depodaki @Query içinde yazılmalı");
+                }
+            }
+        }
+        return ihlaller;
     }
 
     private void sahiplen(JavaClass varlik) {
@@ -124,7 +152,9 @@ final class SorguDenetimi {
             String yer = sinif.getName() + ": @" + tur.getSimpleName();
             boolean sorguIsaretiTureten =
                     oge == sinif && (tur.isEquivalentTo(Query.class) || tur.isEquivalentTo(NativeQuery.class));
-            if (SORGU_SAKLAYAN.contains(tur.getSimpleName()) || sorguIsaretiTureten) {
+            boolean sorguDosyasi =
+                    !isaret.get("namedQueriesLocation").orElse("").equals("");
+            if (SORGU_SAKLAYAN.contains(tur.getSimpleName()) || sorguIsaretiTureten || sorguDosyasi) {
                 ihlaller.add(yer + " kullanılmaz, sorgu depodaki @Query içinde yazılmalı");
             } else if (tur.getPackageName().equals("org.hibernate.annotations")) {
                 // @Formula ve @SQLRestriction gibi işaretler tam sorgu değil, sorgunun bir parçasını taşır.

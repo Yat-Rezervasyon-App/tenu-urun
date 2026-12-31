@@ -94,7 +94,7 @@ Varlık, depo, denetleyici ve Spring ayarı sınıfları `public` yapılmaz. Ba�
 Sorgu metni de aynı sınıra uyar:
 
 - Bir tablonun sahibi, varlığının bulunduğu pakettir. SQL ve JPQL sorgusu yalnızca kendi paketinin tablolarını okur ve yazar. Varlığı olmayan tablo sorguda kullanılmaz, çünkü sahibi belli değildir.
-- Sorgu metni yalnızca depodaki `@Query` veya `@NativeQuery` içinde yazılır. `@NamedQuery`, `@Procedure`, `JdbcTemplate`, `JdbcClient`, `EntityManager`, Hibernate `Session` ve `java.sql` kullanılmaz, çünkü oradaki sorgu denetlenemez.
+- Sorgu metni yalnızca depodaki `@Query` veya `@NativeQuery` içinde yazılır. `@NamedQuery`, `@Procedure`, `JdbcTemplate`, `JdbcClient`, `EntityManager`, Hibernate `Session`, `JpaSort` ve `java.sql` kullanılmaz; kaynak dosyalarına adlandırılmış sorgu ve varlık eşlemesi konmaz, çünkü oralardaki sorgu denetlenemez.
 
 **Denetim:** Otomatik
 

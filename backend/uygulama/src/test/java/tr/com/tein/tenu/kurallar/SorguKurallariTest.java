@@ -13,6 +13,7 @@ import javax.tools.ToolProvider;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.CsvSource;
 import org.junit.jupiter.params.provider.ValueSource;
 
 /**
@@ -40,6 +41,29 @@ class SorguKurallariTest {
         assertThat(SorguDenetimi.denetlenemeyenYollar(KuralDenetimi.UYGULAMA))
                 .as(KURAL)
                 .isEmpty();
+    }
+
+    @Test
+    void b03SorguKaynakDosyasindaYazilmaz() throws IOException {
+        assertThat(SorguDenetimi.dosyadakiSorgular(Path.of("src/main/resources")))
+                .as(KURAL)
+                .isEmpty();
+    }
+
+    @ParameterizedTest
+    @CsvSource(delimiter = '|', textBlock = """
+            jpa-named-queries.properties | Bildirim.sorgu=select 1 from Toplanti
+            orm.xml                      | <entity-mappings/>
+            application-api.yml          | spring.jpa.mapping-resources: sorgular.xml
+            application.properties       | spring.jpa.mappingResources[0]=sorgular.xml
+            """)
+    void dosyadakiSorguReddedilir(String ad, String icerik) throws IOException {
+        Files.writeString(klasor.resolve("application.yml"), "spring.jpa.open-in-view: false");
+        Files.writeString(Files.createDirectory(klasor.resolve("META-INF")).resolve(ad), icerik);
+        assertThat(SorguDenetimi.dosyadakiSorgular(klasor))
+                .singleElement()
+                .asString()
+                .contains(ad);
     }
 
     @ParameterizedTest
@@ -98,6 +122,13 @@ class SorguKurallariTest {
                 .contains("birden çok pakette tanımlı");
     }
 
+    @Test
+    void sorguDosyasiGosterenAyarReddedilir() throws IOException {
+        assertThat(SorguDenetimi.yabanciTablolar(derle("@org.springframework.data.jpa.repository.config"
+                        + ".EnableJpaRepositories(namedQueriesLocation = \"sorgular\") class DepoAyari {}")))
+                .hasSize(1);
+    }
+
     @ParameterizedTest
     @ValueSource(
             strings = {
@@ -105,6 +136,8 @@ class SorguKurallariTest {
                 "org.springframework.jdbc.core.simple.JdbcClient a; void b() { a.sql(\"\"); }",
                 "jakarta.persistence.EntityManager a; void b() { a.createNativeQuery(\"\"); }",
                 "org.hibernate.SessionFactory a; void b() { a.openStatelessSession(); }",
+                "Object a = org.springframework.data.jpa.domain.JpaSort.unsafe(\"(select 1 from Toplanti)\");",
+                "void b(org.hibernate.query.criteria.HibernateCriteriaBuilder a) { a.sql(\"\", Long.class); }",
                 "javax.sql.DataSource a; void b() throws Exception { a.getConnection().createStatement(); }"
             })
     void kodlaSqlOlusturmaReddedilir(String govde) throws IOException {
