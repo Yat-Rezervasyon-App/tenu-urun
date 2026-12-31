@@ -1,0 +1,90 @@
+# Bağımlılıklarda bilinen güvenlik açığı denetimi. Kırmızı olunca ne yapılacağı: README.md, "Güvenlik taraması"
+name: Güvenlik
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+  # Açıklar kod değişmeden de yayımlanır. Hafta içi her gün 08.17 (Türkiye).
+  schedule:
+    - cron: "17 5 * * 1-5"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: guvenlik-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  bagimliliklar:
+    name: Bağımlılıklarda bilinen açıklar
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    env:
+      OSV_SURUMU: v2.8.1
+      OSV_OZETI: 57f5f728d1d2e5fe74c38e9e900d3ce707316b206360cfc3a798eb997d183b1f
+      # CVSS puanı bu değer ve üstündeyse (yüksek, kritik) denetim kırmızı olur.
+      ESIK: "7.0"
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: 21
+          cache: maven
+      # Tarayıcı pom.xml dosyasını kendisi çözerse sürümler Maven'ın kullandığından farklı çıkabilir.
+      - name: Java bağımlılıklarını listele
+        working-directory: backend/uygulama
+        run: >
+          ./mvnw -B -ntp org.cyclonedx:cyclonedx-maven-plugin:makeBom
+          -DincludeTestScope=true -DoutputFormat=json -DoutputDirectory=target/sbom -DoutputName=bom
+      - name: OSV-Scanner'ı indir
+        run: |
+          curl -fsSL --retry 3 -o "$RUNNER_TEMP/osv-scanner" \
+            "https://github.com/google/osv-scanner/releases/download/$OSV_SURUMU/osv-scanner_linux_amd64"
+          echo "$OSV_OZETI  $RUNNER_TEMP/osv-scanner" | sha256sum --check
+          chmod +x "$RUNNER_TEMP/osv-scanner"
+      - name: Tara
+        run: |
+          sonuc="$RUNNER_TEMP/sonuc.json"
+          kod=0
+          "$RUNNER_TEMP/osv-scanner" scan source \
+            --config .github/osv-scanner.toml --all-packages --format json --output-file "$sonuc" \
+            -L backend/uygulama/target/sbom/bom.json \
+            -L backend/model-servisi/requirements-gelistirme.txt \
+            -L mobil/package-lock.json || kod=$?
+          # 0: açık yok, 1: açık var. Diğer kodlarda tarama yapılamamıştır.
+          if [ "$kod" -gt 1 ]; then
+            echo "::error::Güvenlik taraması tamamlanamadı (kod $kod)."
+            exit 1
+          fi
+
+          # Puanı olmayan kayıt (örneğin zararlı paket) da durdurur.
+          jq -r --argjson esik "$ESIK" '
+            [.results[].packages[] | .package as $p | .groups[]?
+              | {paket: "\($p.name) \($p.version)", ekosistem: $p.ecosystem, puan: .max_severity,
+                 id: ((.ids | map(select(startswith("GHSA-"))))[0] // .ids[0])}]
+            | unique | sort_by(.puan | tonumber? // 11) | reverse[]
+            | [(if (.puan | tonumber? // 11) >= $esik then "DURDURUR" else "uyarı" end),
+               (if .puan == "" then "yok" else .puan end), .paket, .ekosistem, "https://osv.dev/\(.id)"]
+            | @tsv' "$sonuc" > "$RUNNER_TEMP/aciklar.tsv"
+
+          {
+            echo "### Bilinen güvenlik açıkları"
+            jq -r '.results | group_by(.source.path)[]
+              | "- \(.[0].source.path | split("/")[-1]): \([.[].packages[]] | length) paket tarandı"' "$sonuc"
+            echo
+            if [ -s "$RUNNER_TEMP/aciklar.tsv" ]; then
+              echo "| Sonuç | CVSS | Paket | Ekosistem | Ayrıntı |"
+              echo "| --- | --- | --- | --- | --- |"
+              sed 's/\t/ | /g; s/^/| /; s/$/ |/' "$RUNNER_TEMP/aciklar.tsv"
+            else
+              echo "Bilinen açık yok."
+            fi
+          } | tee -a "$GITHUB_STEP_SUMMARY"
+
+          if grep -q '^DURDURUR' "$RUNNER_TEMP/aciklar.tsv"; then
+            echo "::error::CVSS puanı $ESIK ve üstünde veya puansız açık var. Yapılacaklar: README.md, Güvenlik taraması"
+            exit 1
+          fi

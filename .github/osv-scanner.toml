@@ -1,0 +1,7 @@
+# Henüz düzeltmesi yayımlanmamış açıklar için süreli istisnalar. Her kayıtta neden ve bitiş tarihi bulunur;
+# tarih geçince açık yeniden kırmızı olur. Örnek:
+#
+# [[IgnoredVulns]]
+# id = "GHSA-xxxx-xxxx-xxxx"
+# effectiveUntil = 2027-02-01
+# reason = "Düzeltilmiş sürüm yok. Açık olan işlev kullanılmıyor."
