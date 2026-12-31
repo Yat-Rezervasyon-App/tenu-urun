@@ -91,6 +91,11 @@ Bu ekler başka işte kullanılmaz. `@Component` kullanılmaz. `Manager`, `Helpe
 
 Varlık, depo, denetleyici ve Spring ayarı sınıfları `public` yapılmaz. Başka paket yalnızca servisi ve servisin kullandığı record, enum ve hataları görür. Böylece kimse başkasının tablosuna erişemez.
 
+Sorgu metni de aynı sınıra uyar:
+
+- Bir tablonun sahibi, varlığının bulunduğu pakettir. SQL ve JPQL sorgusu yalnızca kendi paketinin tablolarını okur ve yazar. Varlığı olmayan tablo sorguda kullanılmaz, çünkü sahibi belli değildir.
+- Sorgu metni yalnızca depodaki `@Query` veya `@NativeQuery` içinde yazılır. `@NamedQuery`, `@Procedure`, `JdbcTemplate`, `JdbcClient`, `EntityManager`, Hibernate `Session` ve `java.sql` kullanılmaz, çünkü oradaki sorgu denetlenemez.
+
 **Denetim:** Otomatik
 
 ### B-04 Katman atlanmaz
