@@ -133,11 +133,12 @@ final class SorguMetni {
         switch (sozcuk) {
             case "with" -> {
                 // JPQL'de "join … with koşul" da yazılır; o, geçici tablo tanımı değildir.
-                acik.geciciListesi = acik.geciciBekler = onceki.equals(";") || onceki.equals("(");
+                acik.geciciListesi = acik.geciciBekler = onceki.equals(";") || onceki.equals("(") || acik.ekleme;
+                acik.ekleme = false;
                 acik.tabloBekler = false;
             }
             case "select", "values" -> {
-                acik.tabloBekler = acik.tabloListesi = acik.geciciListesi = false;
+                acik.tabloBekler = acik.tabloListesi = acik.geciciListesi = acik.ekleme = false;
             }
             case "from" -> {
                 boolean karsilastirma = onceki.equals("distinct") && acik.karsilastirma;
@@ -161,14 +162,15 @@ final class SorguMetni {
                 if (!tablosuz) {
                     acik.bekle(false, false);
                     acik.usingTablosu = !sozcuk.equals("update");
+                    acik.ekleme = sozcuk.equals("insert");
                 }
             }
             default -> {
                 if (LISTEYI_BITIREN.contains(sozcuk)) {
                     acik.tabloListesi = false;
                 } else if (ifadeBasi) {
-                    // truncate, lock, call gibi tanımadığımız ifadelerde ardından gelen ad tablo sayılır.
-                    acik.bekle(false, false);
+                    // truncate, lock, call gibi tanımadığımız ifadelerde ardından gelen adlar tablo sayılır.
+                    acik.bekle(true, false);
                 }
             }
         }
@@ -190,6 +192,9 @@ final class SorguMetni {
         private boolean geciciBekler;
         private boolean geciciListesi;
         private boolean karsilastirma;
+
+        /** "insert into" ile yazılacak satırların başladığı yer arasında; araya WITH girebilir. */
+        private boolean ekleme;
 
         private void bekle(boolean liste, boolean islev) {
             tabloBekler = true;

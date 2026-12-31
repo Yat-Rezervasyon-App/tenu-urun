@@ -31,6 +31,10 @@ class SorguMetniTest {
             merge into a using b on true when matched then update set x = 1, y = 2 | a,b
             merge into a using b on true when matched then delete                  | a,b
             with recursive x(id) as (select 1 from a), y as (select 1 from x) select * from x, y, b | a,b
+            insert into a with x as (select 1 from b), y as (select 1 from x) select * from x, y | a,b
+            insert into a (y) with x as (select 1 from b) select * from x          | a,b
+            truncate table a, b                                                    | a,b
+            lock table only a, b in share mode                                     | a,b
             select 1; truncate table a                                             | a
             lock a                                                                 | a
             call a()                                                               | a
