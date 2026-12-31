@@ -12,6 +12,7 @@ Bu depoda ürünün bütün kodu bulunur: backend, mobil uygulama ve ikisinin ar
 - [Klasörler ve sorumlular](#klasörler-ve-sorumlular)
 - [İlk kurulum](#ilk-kurulum)
 - [Günlük çalışma](#günlük-çalışma)
+- [Güvenlik taraması](#güvenlik-taraması)
 - [Ortak kurallar](#ortak-kurallar)
 - [Sık kullanılan terimler](#sık-kullanılan-terimler)
 
@@ -93,7 +94,18 @@ Alp'in backend'i bilgisayarına kurması gerekmez. Bir uç hazır olana kadar s�
    git push -u origin HEAD
    ```
 
-4. GitHub'daki **Denetim** yeşil olunca ve başka biri onaylayınca PR `main` dalına alınır.
+4. GitHub'daki **Denetim** ve **Güvenlik** yeşil olunca ve başka biri onaylayınca PR `main` dalına alınır.
+
+## Güvenlik taraması
+
+GitHub'daki **Güvenlik** denetimi, Java, Python ve npm bağımlılıklarını dolaylı olanlarla ve testte kullanılanlarla birlikte bilinen güvenlik açıklarına karşı tarar. Her PR'da, `main` dalında ve hafta içi her sabah çalışır.
+
+CVSS puanı 7,0 ve üstünde olan (yüksek, kritik) veya puanı olmayan açık denetimi kırmızı yapar. Daha düşük puanlılar yalnızca çalışmanın özet sayfasında listelenir. Açık yeni yayımlanmışsa denetim, bağımlılığa dokunmayan bir PR'da da kırmızı olabilir.
+
+Kırmızı olunca:
+
+1. Paketi düzeltilmiş sürüme yükseltin. Sürüm, özet sayfasındaki bağlantıda yazar.
+2. Düzeltilmiş sürüm yoksa `.github/osv-scanner.toml` dosyasına nedeni ve bitiş tarihi olan bir istisna ekleyin. Bu dosyayı Ahmet onaylar.
 
 ## Ortak kurallar
 
